@@ -13,7 +13,7 @@ FraudShieldAI is a Flask web application that analyzes SMS, WhatsApp and email t
 - Confidence percentage and risk score/level
 - Safety advice and emergency response guidance
 - Chat-style web interface
-- SQLite-backed local message history and dashboard statistics
+- Dashboard counters for the current browser session
 
 ## Fraud categories represented in the training data
 
@@ -32,7 +32,6 @@ FraudShieldAI is a Flask web application that analyzes SMS, WhatsApp and email t
 - scikit-learn
 - pandas and NumPy
 - TF-IDF text features and Logistic Regression classifiers
-- SQLite
 - HTML, CSS and JavaScript
 
 ## Repository layout
@@ -40,7 +39,6 @@ FraudShieldAI is a Flask web application that analyzes SMS, WhatsApp and email t
 ```text
 .
 ├── app.py
-├── database.py
 ├── predict.py
 ├── train_model.py
 ├── generate_dataset.py
@@ -60,7 +58,11 @@ FraudShieldAI is a Flask web application that analyzes SMS, WhatsApp and email t
     └── script.js
 ```
 
-The SQLite database is created automatically at startup and is intentionally excluded from version control.
+## Privacy
+
+The public demo processes submitted text in memory to produce a prediction. It does not write submitted message text to an application database, and it does not provide a message-history endpoint. Dashboard counters are maintained in the current browser page only.
+
+Do not submit real OTPs, passwords, PINs, account numbers or private messages. Use fictional test messages only.
 
 ## Run locally (Windows)
 
@@ -95,15 +97,13 @@ This repository is structured with `app.py` and `requirements.txt` at the root.
 - Start command: `gunicorn app:app`
 - Runtime: Python 3.12.10 (also specified in `.python-version`)
 
-The local SQLite database is ephemeral on a free instance. History may be lost when the service restarts or redeploys. Use persistent storage or a managed database if persistent history is required.
-
 ## Model and dataset notes
 
 The committed training dataset is synthetic/template-generated demonstration data. Evaluation on this dataset does not establish real-world detection accuracy. The confidence percentage is the model's predicted class probability, not a measured accuracy score.
 
-## Safety and privacy
+## Safety
 
-- Do not submit real OTPs, passwords, PINs, account numbers or private messages.
-- Do not use actual personal or financial data in this public demo.
 - Treat all predictions as advisory, not definitive.
+- A "Safe" result does not prove a message is legitimate.
+- Verify unusual requests through an official contact channel.
 - The prototype is not a substitute for contacting a bank or the relevant cybercrime authority.
