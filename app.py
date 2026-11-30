@@ -1,24 +1,20 @@
 """
-app.py
--------
-Flask backend for FraudShield AI (AI Public Safety Intelligence Platform).
+FraudShieldAI Flask application.
 
-Routes:
-    GET  /            -> chat UI (index.html)
-    POST /predict      -> analyze a message, return AI result (JSON)
-    GET  /history       -> last N analyzed messages (JSON)
-    GET  /stats          -> quick dashboard stats (JSON)
+Public demo endpoints:
+    GET  /        - chat interface
+    POST /predict - analyze one message and return a prediction
+
+Submitted message text is processed in memory for the prediction and is
+not written to an application database or exposed through a history API.
 """
 
-from flask import Flask, request, jsonify, render_template
-import predict
-import database
 import os
+from flask import Flask, jsonify, render_template, request
+import predict
 
 app = Flask(__name__)
-
-# Initialize SQLite DB (creates table if not exists)
-database.init_db()
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 
 
 @app.route("/")
@@ -28,31 +24,31 @@ def index():
 
 @app.route("/predict", methods=["POST"])
 def predict_route():
-    data = request.get_json(silent=True) or {}
-    message = (data.get("message") or "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Please send a valid JSON request."}), 400
 
+    raw_message = data.get("message", "")
+    if not isinstance(raw_message, str):
+        return jsonify({"error": "Message text is required."}), 400
+
+    message = raw_message.strip()
     if not message:
         return jsonify({"error": "Message text is required."}), 400
+    if len(message) > 1000:
+        return jsonify({"error": "Messages must be 1000 characters or fewer."}), 400
 
     try:
         result = predict.analyze_message(message)
-    except Exception as e:
-        return jsonify({"error": f"Prediction failed: {str(e)}"}), 500
-
-    # Log to SQLite
-    database.log_message(
-        message=message,
-        prediction=result["prediction"],
-        fraud_type=result["fraud_type"],
-        confidence=result["confidence"],
-        risk_score=result["risk_score"],
-        risk_level=result["risk_level"],
-    )
+    except Exception:
+        app.logger.exception("Prediction failed")
+        return jsonify(
+            {"error": "Prediction is temporarily unavailable. Please try again."}
+        ), 500
 
     return jsonify(
         {
-            "message": message,
-            "scam_status": result["prediction"],       # "Scam" / "Safe"
+            "scam_status": result["prediction"],
             "fraud_type": result["fraud_type"],
             "confidence": result["confidence"],
             "risk_score": result["risk_score"],
@@ -61,17 +57,6 @@ def predict_route():
             "emergency_steps": result["emergency_steps"],
         }
     )
-
-
-@app.route("/history")
-def history_route():
-    limit = request.args.get("limit", default=50, type=int)
-    return jsonify(database.get_history(limit=limit))
-
-
-@app.route("/stats")
-def stats_route():
-    return jsonify(database.get_stats())
 
 
 if __name__ == "__main__":
