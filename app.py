@@ -13,6 +13,7 @@ Routes:
 from flask import Flask, request, jsonify, render_template
 import predict
 import database
+import os
 
 app = Flask(__name__)
 
